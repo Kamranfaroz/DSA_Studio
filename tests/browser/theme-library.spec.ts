@@ -69,7 +69,7 @@ test("switches themes on Dashboard, Practice, and Visualization Lab without hori
     ).toBeVisible();
 
     const banner = page.getByRole("banner");
-    const initialY = (await banner.boundingBox())?.y;
+    const initialBox = await banner.boundingBox();
 
     await page.getByRole("button", { name: "Open theme library" }).click();
     const dialog = page.getByRole("dialog");
@@ -79,6 +79,36 @@ test("switches themes on Dashboard, Practice, and Visualization Lab without hori
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
     ).toBe(true);
-    expect((await banner.boundingBox())?.y).toBe(initialY);
+    const box = await banner.boundingBox();
+    expect(box?.y).toBe(initialBox?.y);
+    expect(box?.height).toBe(initialBox?.height);
   }
+});
+
+test("keeps every preset scrollable and selectable on a short 640x320 viewport", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 640, height: 320 });
+  await page.goto("/");
+  await expect(
+    page.getByRole("button", { name: /Switch to (day|night) mode/ }).locator("svg"),
+  ).toBeVisible();
+
+  await page.getByRole("button", { name: "Open theme library" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+
+  const presetsGroup = dialog.getByRole("group", { name: "Theme presets" });
+  const groupBox = await presetsGroup.boundingBox();
+  expect(groupBox?.height ?? 0).toBeGreaterThanOrEqual(80);
+
+  const blueHour = dialog.getByRole("button", { name: /Blue Hour City/ });
+  await blueHour.scrollIntoViewIfNeeded();
+  await blueHour.click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "mountain-observatory");
+
+  const copper = dialog.getByRole("button", { name: /Copper Canyon/ });
+  await copper.scrollIntoViewIfNeeded();
+  await copper.click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "cozy-room");
 });

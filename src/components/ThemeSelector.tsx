@@ -119,7 +119,7 @@ export function ThemeSelector() {
           align="end"
           sideOffset={6}
           collisionPadding={8}
-          className="flex w-[calc(100vw-1rem)] max-w-[21rem] max-h-[min(var(--radix-popover-content-available-height,30rem),30rem)] flex-col overflow-hidden p-0 shadow-xl backdrop-blur-md"
+          className="flex w-[calc(100vw-1rem)] max-w-[21rem] max-h-[min(var(--radix-popover-content-available-height,30rem),30rem)] flex-col overflow-y-auto overscroll-contain p-0 shadow-xl backdrop-blur-md"
         >
           {/* Header & Active State Summary */}
           <div className="shrink-0 border-b px-3 py-2.5">
@@ -182,7 +182,7 @@ export function ThemeSelector() {
           </div>
 
           {/* Bounded Scrollable Theme Presets List */}
-          <div className="flex min-h-0 flex-1 flex-col px-3 py-2">
+          <div className="flex min-h-32 flex-1 flex-col px-3 py-2">
             <div className="mb-1.5 flex shrink-0 items-center justify-between gap-2">
               <p className="text-[11px] font-medium text-muted-foreground">Select environment</p>
               <button
@@ -199,7 +199,7 @@ export function ThemeSelector() {
             <div
               role="group"
               aria-label="Theme presets"
-              className="max-h-[min(40dvh,15rem)] space-y-1.5 overflow-y-auto overscroll-contain pr-0.5"
+              className="min-h-24 max-h-[min(40dvh,15rem)] space-y-1.5 overflow-y-auto overscroll-contain pr-0.5"
             >
               {THEME_PRESETS.map((p, index) => {
                 const isSelected = preset === p.id;

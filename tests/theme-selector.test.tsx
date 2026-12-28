@@ -74,20 +74,27 @@ describe("ThemeSelector", () => {
     renderThemeSelector();
     fireEvent.click(screen.getByRole("button", { name: "Open theme library" }));
 
-    const presetsGroup = screen.getByRole("group", { name: "Theme presets" });
-    const images = Array.from(presetsGroup.querySelectorAll("img"));
-    const expectedThumbs = THEME_PRESETS.filter((p) => p.thumb).map((p) => p.thumb!.light);
+    const dialog = screen.getByRole("dialog");
+    const presetsGroup = within(dialog).getByRole("group", { name: "Theme presets" });
     const fullBackgrounds = THEME_PRESETS.filter((p) => p.background).flatMap((p) => [
       p.background!.light,
       p.background!.dark,
     ]);
 
-    expect(images.map((img) => img.getAttribute("src"))).toEqual(expectedThumbs);
-    for (const img of images) {
-      expect(img.getAttribute("loading")).toBe("lazy");
-      expect(img.getAttribute("decoding")).toBe("async");
-      expect(fullBackgrounds).not.toContain(img.getAttribute("src"));
-    }
+    const checkThumbs = (expectedThumbs: string[]) => {
+      const images = Array.from(presetsGroup.querySelectorAll("img"));
+      expect(images.map((img) => img.getAttribute("src"))).toEqual(expectedThumbs);
+      for (const img of images) {
+        expect(img.getAttribute("loading")).toBe("lazy");
+        expect(img.getAttribute("decoding")).toBe("async");
+        expect(fullBackgrounds).not.toContain(img.getAttribute("src"));
+      }
+    };
+
+    checkThumbs(THEME_PRESETS.filter((p) => p.thumb).map((p) => p.thumb!.light));
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Night" }));
+    checkThumbs(THEME_PRESETS.filter((p) => p.thumb).map((p) => p.thumb!.dark));
   });
 
   it("supports keyboard navigation across preset buttons", () => {
@@ -149,5 +156,11 @@ describe("ThemeSelector", () => {
     expect(dialog.querySelector("[data-slot='theme-effects-section']")).not.toBeNull();
     expect(artworkToggle.hasAttribute("disabled")).toBe(true);
     expect(within(dialog).getByText("No artwork")).toBeTruthy();
+
+    // Reselecting an artwork preset preserves the saved artwork-off preference
+    fireEvent.click(within(dialog).getByRole("button", { name: /Copper Canyon/ }));
+    expect(document.documentElement.getAttribute("data-theme-artwork")).toBe("false");
+    expect(within(dialog).getByText("Artwork off")).toBeTruthy();
+    expect(artworkToggle.getAttribute("aria-checked")).toBe("false");
   });
 });
