@@ -44,12 +44,10 @@ describe("ThemeSelector", () => {
     expect(screen.getByRole("heading", { name: "Theme Library" })).toBeTruthy();
 
     const dialog = screen.getByRole("dialog");
-    expect(
-      within(dialog).getByText("Clean Slate", {
-        selector: "[data-slot='active-theme-summary'] span",
-      }),
-    ).toBeTruthy();
-    expect(within(dialog).getByText("No artwork")).toBeTruthy();
+    expect(dialog.querySelector("[data-slot='active-theme-summary']")?.textContent).toContain(
+      "Clean Slate",
+    );
+    expect(dialog.querySelector("[data-slot='artwork-status']")?.textContent).toBe("No artwork");
 
     const modeGroup = within(dialog).getByRole("group", { name: "Color mode" });
     expect(

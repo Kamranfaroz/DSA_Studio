@@ -119,14 +119,31 @@ export function ThemeSelector() {
           align="end"
           sideOffset={6}
           collisionPadding={8}
-          className="flex w-[calc(100vw-1rem)] max-w-[21rem] max-h-[min(80dvh,32rem)] flex-col overflow-hidden p-0 shadow-xl backdrop-blur-md"
+          className="flex w-[calc(100vw-1rem)] max-w-[21rem] max-h-[min(var(--radix-popover-content-available-height,30rem),30rem)] flex-col overflow-hidden p-0 shadow-xl backdrop-blur-md"
         >
           {/* Header & Active State Summary */}
           <div className="shrink-0 border-b px-3 py-2.5">
             <div className="flex items-center justify-between gap-2">
-              <div className="flex min-w-0 items-center gap-1.5">
-                <Sparkles className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-                <h3 className="truncate text-sm font-semibold">Theme Library</h3>
+              <div className="min-w-0">
+                <div className="flex min-w-0 items-center gap-1.5">
+                  <Sparkles className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                  <h3 className="truncate text-sm font-semibold">Theme Library</h3>
+                </div>
+                <p
+                  data-slot="active-theme-summary"
+                  className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[11px] text-muted-foreground"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="h-2 w-2 shrink-0 rounded-full"
+                    style={{ backgroundColor: activeAccent }}
+                  />
+                  <span className="truncate font-medium text-foreground">{currentPreset.name}</span>
+                  <span aria-hidden="true">·</span>
+                  <span data-slot="artwork-status" className="shrink-0">
+                    {artworkStatusLabel}
+                  </span>
+                </p>
               </div>
 
               <div
@@ -138,7 +155,7 @@ export function ThemeSelector() {
                   type="button"
                   aria-pressed={!isDark}
                   onClick={() => setMode("light")}
-                  className={`inline-flex min-h-7 items-center gap-1 rounded px-2 text-[11px] font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                  className={`inline-flex min-h-9 items-center gap-1 rounded px-2 text-[11px] font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                     !isDark
                       ? "bg-background text-foreground shadow-xs"
                       : "text-muted-foreground hover:text-foreground"
@@ -151,7 +168,7 @@ export function ThemeSelector() {
                   type="button"
                   aria-pressed={isDark}
                   onClick={() => setMode("dark")}
-                  className={`inline-flex min-h-7 items-center gap-1 rounded px-2 text-[11px] font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                  className={`inline-flex min-h-9 items-center gap-1 rounded px-2 text-[11px] font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                     isDark
                       ? "bg-background text-foreground shadow-xs"
                       : "text-muted-foreground hover:text-foreground"
@@ -162,26 +179,6 @@ export function ThemeSelector() {
                 </button>
               </div>
             </div>
-
-            <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px]">
-              <span
-                data-slot="active-theme-summary"
-                className="inline-flex min-w-0 items-center gap-1.5 rounded-full border border-border/80 bg-muted/40 px-2 py-0.5 font-medium text-foreground"
-              >
-                <span
-                  aria-hidden="true"
-                  className="h-2 w-2 shrink-0 rounded-full"
-                  style={{ backgroundColor: activeAccent }}
-                />
-                <span className="truncate">{currentPreset.name}</span>
-              </span>
-              <span
-                data-slot="artwork-status"
-                className="inline-flex items-center rounded-full border border-border/80 bg-muted/40 px-2 py-0.5 text-muted-foreground"
-              >
-                {artworkStatusLabel}
-              </span>
-            </div>
           </div>
 
           {/* Bounded Scrollable Theme Presets List */}
@@ -191,7 +188,7 @@ export function ThemeSelector() {
               <button
                 type="button"
                 onClick={cyclePreset}
-                className="inline-flex min-h-7 items-center gap-0.5 rounded px-1.5 text-[11px] font-medium text-primary hover:underline cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="inline-flex min-h-8 items-center gap-0.5 rounded px-1.5 text-[11px] font-medium text-primary hover:underline cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 title="Cycle to next theme preset"
               >
                 <span>Next</span>
