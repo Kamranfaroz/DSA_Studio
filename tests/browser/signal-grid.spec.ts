@@ -42,22 +42,38 @@ test("plays Signal Grid vs Computer via keyboard and touch across difficulties",
   await expect(game.locator('[data-owner="player"]')).toHaveCount(1);
   await expect(game.locator('[data-owner="computer"]')).toHaveCount(1);
 
-  // Switch back to Tactical, claim a node, and leave mid-turn without losing the workspace.
+  // Switch back to Tactical and leave mid-turn without losing the workspace.
   await game.getByRole("button", { name: "Tactical" }).click();
   await expect(game.locator('[data-owner="player"]')).toHaveCount(0);
-  await board.getByRole("button", { name: /Row 2, Column 2,/ }).click();
-  await game.getByRole("button", { name: "Restart" }).click();
-  // Wait past the 180ms computer think delay to confirm no stale move lands after Restart.
-  await page.waitForTimeout(300);
-  await expect(game.locator('[data-owner="player"]')).toHaveCount(0);
-  await expect(game.locator('[data-owner="computer"]')).toHaveCount(0);
-
   await board.getByRole("button", { name: /Row 1, Column 2,/ }).click();
   await game.getByRole("button", { name: "All games" }).click();
   await expect(dialog.getByRole("heading", { name: "Mini games" })).toBeVisible();
   await page.getByRole("button", { name: "Close mini games" }).click();
   await expect(dialog).toHaveCount(0);
   await expect(page).toHaveURL(/\/$/);
+});
+
+test("cancels a pending computer turn when Restart is clicked", async ({ page }) => {
+  await page.clock.install();
+  await page.goto("/", { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Mini games", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: /Signal Grid/ }).click();
+
+  const game = dialog.getByTestId("signal-grid");
+  await expect(game).toBeVisible();
+
+  await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 1000));
+  await game.getByRole("button", { name: /Row 2, Column 2,/ }).click();
+  await expect(game.getByTestId("signal-grid-status")).toContainText("Computer is choosing");
+  await expect(game.locator('[data-owner="computer"]')).toHaveCount(0);
+
+  await game.getByRole("button", { name: "Restart" }).click();
+  await page.clock.fastForward(300);
+  await page.clock.resume();
+
+  await expect(game.locator('[data-owner="player"]')).toHaveCount(0);
+  await expect(game.locator('[data-owner="computer"]')).toHaveCount(0);
 });
 
 test("remains scrollable and playable on a short 640x320 viewport", async ({ page }) => {

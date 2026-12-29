@@ -88,6 +88,7 @@ export function SignalGrid({
   const [notice, setNotice] = useState<string | null>(null);
   const cellRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const playAgainRef = useRef<HTMLButtonElement | null>(null);
+  const shouldFocusBoardRef = useRef(false);
   const stateRef = useRef(state);
   const turnTokenRef = useRef(0);
   const soundRef = useRef<ReturnType<typeof createSound> | null>(null);
@@ -115,11 +116,15 @@ export function SignalGrid({
     turnTokenRef.current += 1;
   }, []);
 
-  const resetMatch = useCallback(() => {
-    cancelPendingTurn();
-    setState(createInitialState());
-    setNotice(null);
-  }, [cancelPendingTurn]);
+  const resetMatch = useCallback(
+    (focusBoard = false) => {
+      cancelPendingTurn();
+      if (focusBoard) shouldFocusBoardRef.current = true;
+      setState(createInitialState());
+      setNotice(null);
+    },
+    [cancelPendingTurn],
+  );
 
   const handleBack = useCallback(() => {
     cancelPendingTurn();
@@ -129,6 +134,9 @@ export function SignalGrid({
   useEffect(() => {
     if (state.status !== "playing") {
       playAgainRef.current?.focus({ preventScroll: true });
+    } else if (shouldFocusBoardRef.current) {
+      shouldFocusBoardRef.current = false;
+      cellRefs.current[0]?.focus({ preventScroll: true });
     }
   }, [state.status]);
 
@@ -254,7 +262,7 @@ export function SignalGrid({
           className="arcade-icon"
           aria-label="Restart"
           title="Restart match"
-          onClick={resetMatch}
+          onClick={() => resetMatch()}
         >
           <RotateCcw />
         </button>
@@ -351,7 +359,7 @@ export function SignalGrid({
               ref={playAgainRef}
               type="button"
               className="signal-grid-play-again"
-              onClick={resetMatch}
+              onClick={() => resetMatch(true)}
             >
               Play again
             </button>

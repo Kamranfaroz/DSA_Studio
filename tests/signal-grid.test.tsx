@@ -281,5 +281,10 @@ describe("Signal Grid component and Arcade integration", () => {
     const game = screen.getByTestId("signal-grid");
     expect(game.querySelectorAll("[data-owner='player']").length).toBe(0);
     expect(game.querySelectorAll("[data-owner='computer']").length).toBe(0);
+
+    const cells = within(screen.getByTestId("signal-grid-board")).getAllByRole("button");
+    expect(document.activeElement).toBe(cells[0]);
+    fireEvent.keyDown(cells[0], { key: "ArrowRight" });
+    expect(document.activeElement).toBe(cells[1]);
   });
 });
