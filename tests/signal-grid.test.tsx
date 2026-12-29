@@ -110,6 +110,21 @@ describe("Signal Grid engine", () => {
     expect(chooseComputerMove(winState, "casual")).toBe(10);
     expect(chooseComputerMove(winState, "tactical")).toBe(10);
 
+    // Tactical defends corner opening with center (avoids 6-ply forced loss).
+    const cornerOpening = createStateFromBoard(boardWith({ 0: "player" }), "computer");
+    expect(chooseComputerMove(cornerOpening, "tactical")).toBe(5);
+
+    // Tactical replies to center opening in the center with fewest opponent forks (not corner 0).
+    const centerOpening = createStateFromBoard(boardWith({ 5: "player" }), "computer");
+    expect(chooseComputerMove(centerOpening, "tactical")).toBe(6);
+
+    // Tactical finds a forced multi-ply win from a tricky position.
+    const forcedWin = createStateFromBoard(
+      boardWith({ 0: "player", 6: "player", 5: "computer" }),
+      "computer",
+    );
+    expect(chooseComputerMove(forcedWin, "tactical")).toBe(9);
+
     // Deterministic full match between Casual (player) and Tactical (computer).
     let current = createInitialState("player");
     while (current.status === "playing") {

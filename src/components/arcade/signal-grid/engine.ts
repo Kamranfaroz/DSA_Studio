@@ -260,90 +260,136 @@ export function applyMove(state: SignalGridState, index: number): MoveResult {
   };
 }
 
-function findImmediateWinningMove(
-  board: readonly (PlayerMark | null)[],
-  mark: PlayerMark,
-): number | null {
+const WIN_MASKS: readonly number[] = WIN_LINES.map(([a, b, c]) => (1 << a) | (1 << b) | (1 << c));
+const FULL_BOARD_MASK = (1 << CELL_COUNT) - 1;
+// Centrality-first search order: 7-line centers, 4-line edges, 3-line corners.
+const SEARCH_ORDER: readonly number[] = [5, 6, 9, 10, 1, 2, 4, 7, 8, 11, 13, 14, 0, 3, 12, 15];
+const TACTICAL_SEARCH_DEPTH = 6;
+const WIN_SCORE = 1000;
+const TT_EXACT = 0;
+const TT_LOWER = 1;
+const TT_UPPER = 2;
+
+function toBitboards(board: readonly (PlayerMark | null)[], mover: PlayerMark): [number, number] {
+  let my = 0;
+  let opp = 0;
   for (let i = 0; i < CELL_COUNT; i++) {
-    if (board[i] !== null) continue;
-    const next = board.slice();
-    next[i] = mark;
-    if (findWinningLine(next, mark)) return i;
+    const cell = board[i];
+    if (cell === mover) my |= 1 << i;
+    else if (cell !== null) opp |= 1 << i;
+  }
+  return [my, opp];
+}
+
+function hasWinMask(mask: number): boolean {
+  for (let i = 0; i < WIN_MASKS.length; i++) {
+    const line = WIN_MASKS[i];
+    if ((mask & line) === line) return true;
+  }
+  return false;
+}
+
+function findImmediateWinBit(my: number, occ: number): number | null {
+  for (let i = 0; i < CELL_COUNT; i++) {
+    const bit = 1 << i;
+    if (occ & bit) continue;
+    if (hasWinMask(my | bit)) return i;
   }
   return null;
 }
 
-function evaluateBoard(board: readonly (PlayerMark | null)[], perspective: PlayerMark): number {
-  const rival = otherPlayer(perspective);
-  let score = 0;
-  for (let i = 0; i < CELL_COUNT; i++) {
-    if (board[i] === perspective) score += CELL_WEIGHTS[i] * 6;
-    else if (board[i] === rival) score -= CELL_WEIGHTS[i] * 6;
+function threatCount(my: number, occ: number): number {
+  let threats = 0;
+  for (let i = 0; i < WIN_MASKS.length; i++) {
+    const line = WIN_MASKS[i];
+    if ((occ & line) === (my & line)) {
+      const rem = line & ~my;
+      if (rem !== 0 && (rem & (rem - 1)) === 0) threats |= rem;
+    }
   }
-  for (const [a, b, c] of WIN_LINES) {
-    let mine = 0;
-    let theirs = 0;
-    for (const idx of [a, b, c]) {
-      if (board[idx] === perspective) mine++;
-      else if (board[idx] === rival) theirs++;
-    }
-    if (mine > 0 && theirs === 0) {
-      score += mine === 2 ? 40 : 4;
-    } else if (theirs > 0 && mine === 0) {
-      score -= theirs === 2 ? 44 : 4;
-    }
+  let count = 0;
+  for (let x = threats; x !== 0; x &= x - 1) count++;
+  return count;
+}
+
+function countOpponentForks(opp: number, my: number): number {
+  const occ = opp | my;
+  let forks = 0;
+  for (let i = 0; i < CELL_COUNT; i++) {
+    const bit = 1 << i;
+    if (occ & bit) continue;
+    const nextOpp = opp | bit;
+    if (hasWinMask(nextOpp) || threatCount(nextOpp, occ | bit) >= 2) forks++;
+  }
+  return forks;
+}
+
+function evaluateBits(my: number, opp: number): number {
+  const occ = my | opp;
+  const myThreats = threatCount(my, occ);
+  if (myThreats >= 1) return 500 + myThreats * 20;
+  const oppThreats = threatCount(opp, occ);
+  if (oppThreats >= 2) return -450 - oppThreats * 20;
+
+  let score = -oppThreats * 60;
+  for (let i = 0; i < WIN_MASKS.length; i++) {
+    const line = WIN_MASKS[i];
+    const hasMy = (my & line) !== 0;
+    const hasOpp = (opp & line) !== 0;
+    if (hasMy && !hasOpp) score += 5;
+    else if (hasOpp && !hasMy) score -= 6;
   }
   return score;
 }
 
-function orderedMoves(board: readonly (PlayerMark | null)[]): number[] {
-  const moves: number[] = [];
-  for (let i = 0; i < CELL_COUNT; i++) {
-    if (board[i] === null) moves.push(i);
-  }
-  moves.sort((a, b) => CELL_WEIGHTS[b] - CELL_WEIGHTS[a] || a - b);
-  return moves;
-}
-
-function negamax(
-  board: (PlayerMark | null)[],
-  turn: PlayerMark,
+function alphaBeta(
+  my: number,
+  opp: number,
   depth: number,
   ply: number,
   alpha: number,
   beta: number,
-  filled: number,
+  tt: Map<number, number>,
 ): number {
-  const moves = orderedMoves(board);
-  if (moves.length === 0) return 0;
-  if (depth === 0) {
-    return evaluateBoard(board, turn);
+  const occ = my | opp;
+  if (occ === FULL_BOARD_MASK) return 0;
+  if (depth === 0) return evaluateBits(my, opp);
+
+  const origAlpha = alpha;
+  // Non-negative unique key: 32-bit board pair * 16 depth slots fits safely in IEEE-754 double.
+  const key = (my * 65536 + opp) * 16 + depth;
+  const cached = tt.get(key);
+  if (cached !== undefined) {
+    const flag = cached & 3;
+    const val = cached >> 2;
+    if (flag === TT_EXACT) return val;
+    if (flag === TT_LOWER && val > alpha) alpha = val;
+    else if (flag === TT_UPPER && val < beta) beta = val;
+    if (alpha >= beta) return val;
   }
 
   let best = -Infinity;
-  const nextTurn = otherPlayer(turn);
-
-  for (const move of moves) {
-    board[move] = turn;
+  for (let i = 0; i < SEARCH_ORDER.length; i++) {
+    const bit = 1 << SEARCH_ORDER[i];
+    if (occ & bit) continue;
+    const nextMy = my | bit;
     let value: number;
-    if (findWinningLine(board, turn)) {
-      value = 1000 - ply;
-    } else if (filled + 1 === CELL_COUNT) {
+    if (hasWinMask(nextMy)) {
+      value = WIN_SCORE - ply;
+    } else if ((occ | bit) === FULL_BOARD_MASK) {
       value = 0;
     } else {
-      value = -negamax(board, nextTurn, depth - 1, ply + 1, -beta, -alpha, filled + 1);
+      value = -alphaBeta(opp, nextMy, depth - 1, ply + 1, -beta, -alpha, tt);
     }
-    board[move] = null;
-
     if (value > best) best = value;
     if (best > alpha) alpha = best;
     if (alpha >= beta) break;
   }
 
+  const flag = best <= origAlpha ? TT_UPPER : best >= beta ? TT_LOWER : TT_EXACT;
+  tt.set(key, (best << 2) | flag);
   return best;
 }
-
-const TACTICAL_SEARCH_DEPTH = 4;
 
 /**
  * Deterministically selects a legal move for `state.turn` using the chosen difficulty.
@@ -356,8 +402,9 @@ export function chooseComputerMove(
   const legal = getLegalMoves(state);
   if (legal.length === 0) return null;
 
-  const mover = state.turn;
-  const immediateWin = findImmediateWinningMove(state.board, mover);
+  const [my, opp] = toBitboards(state.board, state.turn);
+  const occ = my | opp;
+  const immediateWin = findImmediateWinBit(my, occ);
   if (immediateWin !== null) return immediateWin;
 
   if (difficulty === "casual") {
@@ -371,36 +418,39 @@ export function chooseComputerMove(
   }
 
   // Tactical: always block an opponent's immediate 3-in-a-row win first.
-  const opponentWin = findImmediateWinningMove(state.board, otherPlayer(mover));
+  const opponentWin = findImmediateWinBit(opp, occ);
   if (opponentWin !== null) return opponentWin;
 
-  const board = state.board.slice();
-  const candidates = orderedMoves(board);
-  const nextTurn = otherPlayer(mover);
-  let bestMove = candidates[0];
+  const tt = new Map<number, number>();
+  let bestMove = SEARCH_ORDER.find((m) => (occ & (1 << m)) === 0) ?? legal[0];
   let bestScore = -Infinity;
+  let bestForks = Infinity;
+  let bestStatic = -Infinity;
 
-  for (const move of candidates) {
-    board[move] = mover;
-    let value: number;
-    if (state.moveCount + 1 === CELL_COUNT) {
-      value = 0;
-    } else {
-      value = -negamax(
-        board,
-        nextTurn,
-        TACTICAL_SEARCH_DEPTH - 1,
-        1,
-        -Infinity,
-        Infinity,
-        state.moveCount + 1,
-      );
-    }
-    board[move] = null;
+  for (let i = 0; i < SEARCH_ORDER.length; i++) {
+    const move = SEARCH_ORDER[i];
+    const bit = 1 << move;
+    if (occ & bit) continue;
+    const nextMy = my | bit;
+    const score =
+      (occ | bit) === FULL_BOARD_MASK
+        ? 0
+        : -alphaBeta(opp, nextMy, TACTICAL_SEARCH_DEPTH - 1, 1, -Infinity, Infinity, tt);
+    const forks = countOpponentForks(opp, nextMy);
+    const stat = -evaluateBits(opp, nextMy);
 
-    if (value > bestScore || (value === bestScore && move < bestMove)) {
-      bestScore = value;
+    if (
+      score > bestScore ||
+      (score === bestScore &&
+        (forks < bestForks ||
+          (forks === bestForks &&
+            (stat > bestStatic ||
+              (stat === bestStatic && CELL_WEIGHTS[move] > CELL_WEIGHTS[bestMove])))))
+    ) {
       bestMove = move;
+      bestScore = score;
+      bestForks = forks;
+      bestStatic = stat;
     }
   }
 
