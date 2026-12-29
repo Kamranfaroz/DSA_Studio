@@ -1,5 +1,5 @@
 .arcade[role="dialog"][data-game="signal-grid"] {
-  --sg-opponent: #d97706;
+  --sg-opponent: oklch(0.62 0.17 42);
   background: var(--card) !important;
   color: var(--card-foreground) !important;
   border-color: var(--border);
@@ -10,7 +10,7 @@
 }
 
 .dark .arcade[role="dialog"][data-game="signal-grid"] {
-  --sg-opponent: #fbbf24;
+  --sg-opponent: oklch(0.74 0.15 44);
   background: var(--canvas) !important;
   color: var(--foreground) !important;
   border-color: var(--border);
@@ -208,9 +208,13 @@
   touch-action: manipulation;
   user-select: none;
   transition:
-    transform 0.14s,
-    border-color 0.16s,
-    background 0.16s;
+    transform 140ms cubic-bezier(0.23, 1, 0.32, 1),
+    border-color 140ms ease,
+    background-color 140ms ease;
+}
+
+.signal-grid-cell:active:not(:disabled) {
+  transform: scale(0.97);
 }
 
 .signal-grid-cell:hover:not(:disabled) {
@@ -220,14 +224,32 @@
 
 .signal-grid-cell[data-owner="player"] {
   border-color: var(--primary);
-  background: color-mix(in oklab, var(--primary) 16%, var(--surface));
+  background: color-mix(in oklab, var(--primary) 12%, var(--surface));
   color: var(--foreground);
+}
+
+.signal-grid-cell[data-owner="player"] .signal-grid-mark {
+  color: var(--primary);
 }
 
 .signal-grid-cell[data-owner="computer"] {
   border-color: var(--sg-opponent);
-  background: color-mix(in oklab, var(--sg-opponent) 16%, var(--surface));
+  background: color-mix(in oklab, var(--sg-opponent) 14%, var(--surface));
   color: var(--foreground);
+}
+
+.signal-grid-cell[data-owner="computer"] .signal-grid-mark {
+  color: var(--sg-opponent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .signal-grid-cell {
+    transition: none;
+  }
+
+  .signal-grid-cell:active:not(:disabled) {
+    transform: none;
+  }
 }
 
 .signal-grid-cell[data-winning="true"] {
