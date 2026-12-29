@@ -1,0 +1,244 @@
+.arcade[role="dialog"][data-game="signal-grid"] {
+  background: radial-gradient(ellipse at 12% 0%, #173042, transparent 62%), #0f1322 !important;
+}
+
+.signal-grid {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  outline: none;
+}
+
+.signal-grid-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px 14px 10px;
+}
+
+.signal-grid-controls {
+  display: flex;
+  width: 100%;
+  max-width: 440px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.signal-grid-segmented {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  border-radius: 10px;
+  border: 1px solid #ffffff24;
+  background: #ffffff0d;
+  padding: 3px;
+}
+
+.signal-grid-segmented button {
+  min-height: 34px;
+  border-radius: 7px;
+  padding: 0 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #cbd5f5;
+  transition:
+    background 0.16s,
+    color 0.16s;
+}
+
+.signal-grid-segmented button[aria-pressed="true"] {
+  background: #5eead4;
+  color: #0b1724;
+}
+
+.signal-grid-desc {
+  width: 100%;
+  max-width: 440px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #b7c2df;
+  text-align: left;
+}
+
+.signal-grid-hud {
+  display: flex;
+  width: 100%;
+  max-width: 440px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.signal-grid-score {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 999px;
+  border: 1px solid #ffffff22;
+  background: #ffffff0c;
+  padding: 5px 12px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.signal-grid-score[data-active="true"] {
+  border-color: #5eead4;
+  background: #5eead41f;
+}
+
+.signal-grid-score[data-side="computer"][data-active="true"] {
+  border-color: #fbbf24;
+  background: #fbbf241f;
+}
+
+.signal-grid-status {
+  width: 100%;
+  max-width: 440px;
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-radius: 10px;
+  border: 1px solid #ffffff1c;
+  background: #ffffff0a;
+  padding: 6px 12px;
+  font-size: 13px;
+  color: #eef2ff;
+}
+
+.signal-grid-status[data-tone="win"] {
+  border-color: #5eead488;
+  background: #5eead41a;
+}
+
+.signal-grid-status[data-tone="loss"] {
+  border-color: #fbbf2488;
+  background: #fbbf241a;
+}
+
+.signal-grid-status[data-tone="warn"] {
+  border-color: #fda4af88;
+  background: #fda4af1a;
+}
+
+.signal-grid-play-again {
+  flex: none;
+  min-height: 32px;
+  border-radius: 999px;
+  background: #fafbff;
+  color: #101120;
+  padding: 0 12px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.signal-grid-board {
+  display: grid;
+  width: 100%;
+  max-width: 380px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.signal-grid-cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  aspect-ratio: 1;
+  min-height: 58px;
+  border-radius: 12px;
+  border: 1px solid #ffffff26;
+  background: #171c31;
+  color: #e2e8f0;
+  touch-action: manipulation;
+  user-select: none;
+  transition:
+    transform 0.14s,
+    border-color 0.16s,
+    background 0.16s;
+}
+
+.signal-grid-cell:hover:not(:disabled) {
+  border-color: #5eead4a6;
+  background: #1e2642;
+}
+
+.signal-grid-cell[data-owner="player"] {
+  border-color: #5eead4;
+  background: #0d3b3e;
+  color: #ccfbf1;
+}
+
+.signal-grid-cell[data-owner="computer"] {
+  border-color: #fbbf24;
+  background: #3d2c12;
+  color: #fef3c7;
+}
+
+.signal-grid-cell[data-winning="true"] {
+  box-shadow: 0 0 0 2px #ffffffcc;
+}
+
+.signal-grid-cell[data-last-move="true"]::after {
+  content: "";
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: currentColor;
+}
+
+.signal-grid-mark {
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.signal-grid-weight {
+  font-size: 11px;
+  font-weight: 600;
+  opacity: 0.78;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 480px) {
+  .signal-grid-body {
+    gap: 8px;
+    padding: 2px 10px 8px;
+  }
+
+  .signal-grid-board {
+    max-width: 312px;
+    gap: 6px;
+  }
+
+  .signal-grid-cell {
+    min-height: 56px;
+    border-radius: 10px;
+  }
+}
+
+@media (max-height: 490px) {
+  .signal-grid-board {
+    max-width: 248px;
+    gap: 5px;
+  }
+
+  .signal-grid-cell {
+    min-height: 48px;
+  }
+}
