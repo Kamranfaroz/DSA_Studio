@@ -87,8 +87,14 @@ export function SignalGrid({
   const [state, setState] = useState<SignalGridState>(() => initialState ?? createInitialState());
   const [notice, setNotice] = useState<string | null>(null);
   const cellRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const playAgainRef = useRef<HTMLButtonElement | null>(null);
+  const stateRef = useRef(state);
   const turnTokenRef = useRef(0);
   const soundRef = useRef<ReturnType<typeof createSound> | null>(null);
+
+  useEffect(() => {
+    stateRef.current = state;
+  }, [state]);
 
   const isComputerTurn =
     opponentMode === "computer" && state.status === "playing" && state.turn === "computer";
@@ -120,22 +126,29 @@ export function SignalGrid({
     back();
   }, [back, cancelPendingTurn]);
 
+  useEffect(() => {
+    if (state.status !== "playing") {
+      playAgainRef.current?.focus({ preventScroll: true });
+    }
+  }, [state.status]);
+
   // Run the local computer move asynchronously so typing, animations, and navigation never block.
   useEffect(() => {
     if (!isComputerTurn) return;
     const token = ++turnTokenRef.current;
     const timer = window.setTimeout(() => {
       if (token !== turnTokenRef.current) return;
-      setState((current) => {
-        if (current.status !== "playing" || current.turn !== "computer") return current;
-        const move = chooseComputerMove(current, difficulty);
-        if (move === null) return current;
-        const result = applyMove(current, move);
-        if (!result.ok) return current;
-        if (result.state.status === "playing") soundRef.current?.claim(false);
-        else soundRef.current?.win();
-        return result.state;
-      });
+      const current = stateRef.current;
+      if (current.status !== "playing" || current.turn !== "computer") return;
+      const move = chooseComputerMove(current, difficulty);
+      if (move === null) return;
+      const result = applyMove(current, move);
+      if (!result.ok) return;
+      stateRef.current = result.state;
+      setNotice(null);
+      setState(result.state);
+      if (result.state.status === "playing") soundRef.current?.claim(false);
+      else soundRef.current?.win();
     }, delay);
 
     return () => {
@@ -334,7 +347,12 @@ export function SignalGrid({
         >
           <span>{statusText}</span>
           {state.status !== "playing" && (
-            <button type="button" className="signal-grid-play-again" onClick={resetMatch}>
+            <button
+              ref={playAgainRef}
+              type="button"
+              className="signal-grid-play-again"
+              onClick={resetMatch}
+            >
               Play again
             </button>
           )}

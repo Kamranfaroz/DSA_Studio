@@ -179,13 +179,23 @@ describe("Signal Grid component and Arcade integration", () => {
     fireEvent.click(screen.getByRole("button", { name: /Row 1, Column 2,/ }));
     expect(screen.getByTestId("signal-grid-status").textContent).toMatch(/Wait for Computer/);
 
-    // Complete computer turn.
+    // Complete computer turn and verify the transient wait notice clears.
     act(() => {
       vi.advanceTimersByTime(160);
     });
     expect(game.querySelectorAll("[data-owner='computer']").length).toBe(1);
     expect(game.getAttribute("data-turn")).toBe("player");
+    expect(screen.getByTestId("signal-grid-status").textContent).toBe(
+      "Your turn — claim an open node.",
+    );
     expect(audioCtor).not.toHaveBeenCalled();
+
+    // Clicking an occupied cell warns without changing turn.
+    fireEvent.click(cell0);
+    expect(screen.getByTestId("signal-grid-status").textContent).toMatch(
+      /That node is already claimed/,
+    );
+    expect(game.getAttribute("data-turn")).toBe("player");
 
     // Mid-turn Restart cancels the pending computer turn cleanly.
     fireEvent.click(screen.getByRole("button", { name: /Row 1, Column 4,/ }));
@@ -233,5 +243,28 @@ describe("Signal Grid component and Arcade integration", () => {
     fireEvent.click(cells[1]);
     expect(cells[1].getAttribute("data-owner")).toBe("computer");
     expect(screen.getByTestId("signal-grid-status").textContent).toMatch(/Your turn/);
+  });
+
+  it("focuses Play again on win and resets the board cleanly", () => {
+    const almostWon = createStateFromBoard(boardWith({ 0: "player", 1: "player" }), "player");
+    render(
+      <SignalGrid
+        audio={false}
+        toggleAudio={vi.fn()}
+        back={vi.fn()}
+        initialState={almostWon}
+        thinkDelayMs={50}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /Row 1, Column 3,/ }));
+    expect(screen.getByTestId("signal-grid-status").textContent).toMatch(/You win — 3 in a row!/);
+    const playAgain = screen.getByRole("button", { name: "Play again" });
+    expect(document.activeElement).toBe(playAgain);
+
+    fireEvent.click(playAgain);
+    const game = screen.getByTestId("signal-grid");
+    expect(game.querySelectorAll("[data-owner='player']").length).toBe(0);
+    expect(game.querySelectorAll("[data-owner='computer']").length).toBe(0);
   });
 });

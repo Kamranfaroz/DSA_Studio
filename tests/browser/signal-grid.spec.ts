@@ -47,6 +47,7 @@ test("plays Signal Grid vs Computer via keyboard and touch across difficulties",
   await expect(game.locator('[data-owner="player"]')).toHaveCount(0);
   await board.getByRole("button", { name: /Row 2, Column 2,/ }).click();
   await game.getByRole("button", { name: "Restart" }).click();
+  // Wait past the 180ms computer think delay to confirm no stale move lands after Restart.
   await page.waitForTimeout(300);
   await expect(game.locator('[data-owner="player"]')).toHaveCount(0);
   await expect(game.locator('[data-owner="computer"]')).toHaveCount(0);
