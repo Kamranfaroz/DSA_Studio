@@ -53,7 +53,7 @@ test("plays Signal Grid vs Computer via keyboard and touch across difficulties",
   await expect(page).toHaveURL(/\/$/);
 });
 
-test("cancels a pending computer turn when Restart is clicked", async ({ page }) => {
+test("cancels a pending computer turn on Restart or mode switch", async ({ page }) => {
   await page.clock.install();
   await page.goto("/", { waitUntil: "networkidle" });
   await page.getByRole("button", { name: "Mini games", exact: true }).click();
@@ -70,10 +70,23 @@ test("cancels a pending computer turn when Restart is clicked", async ({ page })
 
   await game.getByRole("button", { name: "Restart" }).click();
   await page.clock.fastForward(300);
-  await page.clock.resume();
 
   await expect(game.locator('[data-owner="player"]')).toHaveCount(0);
   await expect(game.locator('[data-owner="computer"]')).toHaveCount(0);
+
+  // Switch mode while the computer is waiting; the new Pass & Play board must stay untouched.
+  await game.getByRole("button", { name: /Row 2, Column 2,/ }).click();
+  await expect(game.getByTestId("signal-grid-status")).toContainText("Computer is choosing");
+  await expect(game.locator('[data-owner="computer"]')).toHaveCount(0);
+
+  await game.getByRole("button", { name: "Pass & Play" }).click();
+  await page.clock.fastForward(300);
+  await page.clock.resume();
+
+  await expect(game).toHaveAttribute("data-mode", "local");
+  await expect(game.locator('[data-owner="player"]')).toHaveCount(0);
+  await expect(game.locator('[data-owner="computer"]')).toHaveCount(0);
+  await expect(game.getByTestId("signal-grid-status")).toContainText("Your turn");
 });
 
 test("remains scrollable and playable on a short 640x320 viewport", async ({ page }) => {
