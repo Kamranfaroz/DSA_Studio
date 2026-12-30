@@ -308,7 +308,7 @@ export function ThemeSelector() {
           </div>
 
           {/* Bounded Scrollable Theme Presets List */}
-          <div className="flex min-h-32 flex-1 flex-col px-3 py-2">
+          <div className="flex min-h-40 flex-1 flex-col px-3 py-2">
             <div className="mb-1.5 flex shrink-0 items-center justify-between gap-2">
               <p className="text-[11px] font-medium text-muted-foreground">Select environment</p>
               <button

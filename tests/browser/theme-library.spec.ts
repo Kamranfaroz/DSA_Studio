@@ -101,6 +101,10 @@ test("keeps every preset scrollable and selectable on a short 640x320 viewport",
   const presetsGroup = dialog.getByRole("group", { name: "Theme presets" });
   const groupBox = await presetsGroup.boundingBox();
   expect(groupBox?.height ?? 0).toBeGreaterThanOrEqual(80);
+  const effectsBox = await dialog.locator("[data-slot='theme-effects-section']").boundingBox();
+  expect(groupBox).not.toBeNull();
+  expect(effectsBox).not.toBeNull();
+  expect((groupBox?.y ?? 0) + (groupBox?.height ?? 0)).toBeLessThanOrEqual(effectsBox?.y ?? 0);
 
   const blueHour = dialog.getByRole("button", { name: /Blue Hour City/ });
   await blueHour.scrollIntoViewIfNeeded();
