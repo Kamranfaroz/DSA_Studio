@@ -1,6 +1,17 @@
-import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
-import { Check, ChevronRight, Moon, Palette, Sparkles, Sun } from "lucide-react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from "react";
+import { Check, ChevronRight, Moon, Palette, Sparkles, Sun, Upload } from "lucide-react";
 import { useTheme, THEME_PRESETS, getThemePreset } from "@/lib/theme";
+import {
+  CUSTOM_BACKGROUND_ACCEPT,
+  prepareCustomBackground,
+  type ProcessedCustomBackground,
+} from "@/lib/custom-background";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -12,23 +23,129 @@ export function ThemeSelector() {
     preset,
     isArtworkEnabled,
     isPreferenceRestored,
+    customBackgroundUrl,
+    hasCustomBackground,
     setMode,
     toggle,
     setPreset,
     cyclePreset,
     setIsArtworkEnabled,
+    setCustomBackground,
+    removeCustomBackground,
   } = useTheme();
   const [isOpen, setIsOpen] = useState(false);
+  const [draft, setDraft] = useState<ProcessedCustomBackground | null>(null);
+  const [processing, setProcessing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [bgError, setBgError] = useState("");
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const draftUrlRef = useRef<string | null>(null);
+  const prepareRequestRef = useRef(0);
   const presetButtonRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const isDark = mode === "dark";
   const currentPreset = getThemePreset(preset);
   const activeAccent = isDark ? currentPreset.accentColor.dark : currentPreset.accentColor.light;
-  const artworkStatusLabel = !currentPreset.hasArtwork
+  const supportsArtwork = currentPreset.hasArtwork || hasCustomBackground;
+  const artworkStatusLabel = !supportsArtwork
     ? "No artwork"
     : isArtworkEnabled
       ? "Artwork on"
       : "Artwork off";
+
+  function clearDraft() {
+    prepareRequestRef.current += 1;
+    if (draftUrlRef.current) {
+      URL.revokeObjectURL(draftUrlRef.current);
+      draftUrlRef.current = null;
+    }
+    setDraft(null);
+    setProcessing(false);
+  }
+
+  useEffect(() => {
+    return () => {
+      prepareRequestRef.current += 1;
+      if (draftUrlRef.current) {
+        URL.revokeObjectURL(draftUrlRef.current);
+        draftUrlRef.current = null;
+      }
+    };
+  }, []);
+
+  async function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file || saving) return;
+
+    const requestId = ++prepareRequestRef.current;
+    setBgError("");
+    setProcessing(true);
+    try {
+      const processed = await prepareCustomBackground(file);
+      if (requestId !== prepareRequestRef.current) {
+        URL.revokeObjectURL(processed.previewUrl);
+        return;
+      }
+      if (draftUrlRef.current) {
+        URL.revokeObjectURL(draftUrlRef.current);
+      }
+      draftUrlRef.current = processed.previewUrl;
+      setDraft(processed);
+    } catch (error) {
+      if (requestId !== prepareRequestRef.current) return;
+      setBgError(
+        error instanceof Error
+          ? error.message
+          : "Could not read this image. Try another PNG, JPEG, or WebP file.",
+      );
+    } finally {
+      if (requestId === prepareRequestRef.current) {
+        setProcessing(false);
+      }
+    }
+  }
+
+  async function applyDraft() {
+    if (!draft || saving) return;
+    setBgError("");
+    setSaving(true);
+    try {
+      await setCustomBackground({
+        blob: draft.blob,
+        name: draft.name,
+        width: draft.width,
+        height: draft.height,
+      });
+      clearDraft();
+    } catch (error) {
+      setBgError(
+        error instanceof Error
+          ? error.message
+          : "Could not save this image on this device. Free up browser storage and try again.",
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleRemove() {
+    if (saving) return;
+    setBgError("");
+    setSaving(true);
+    try {
+      await removeCustomBackground();
+      clearDraft();
+    } catch (error) {
+      setBgError(
+        error instanceof Error
+          ? error.message
+          : "Could not remove the saved background. Try again.",
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
 
   // Global keyboard shortcut: Press "T" outside input to cycle theme atmospheres
   useEffect(() => {
@@ -95,7 +212,16 @@ export function ThemeSelector() {
       </Button>
 
       {/* Theme Library Popover Trigger */}
-      <Popover open={isOpen} onOpenChange={setIsOpen}>
+      <Popover
+        open={isOpen}
+        onOpenChange={(open) => {
+          setIsOpen(open);
+          if (!open) {
+            clearDraft();
+            setBgError("");
+          }
+        }}
+      >
         <PopoverTrigger asChild>
           <Button
             variant="ghost"
@@ -119,7 +245,7 @@ export function ThemeSelector() {
           align="end"
           sideOffset={6}
           collisionPadding={8}
-          className="flex w-[calc(100vw-1rem)] max-w-[21rem] max-h-[min(var(--radix-popover-content-available-height,30rem),30rem)] flex-col overflow-y-auto overscroll-contain p-0 shadow-xl backdrop-blur-md"
+          className="flex w-[calc(100vw-1rem)] max-w-[21rem] max-h-[min(var(--radix-popover-content-available-height,32rem),32rem)] flex-col overflow-y-auto overscroll-contain p-0 shadow-xl backdrop-blur-md"
         >
           {/* Header & Active State Summary */}
           <div className="shrink-0 border-b px-3 py-2.5">
@@ -199,7 +325,7 @@ export function ThemeSelector() {
             <div
               role="group"
               aria-label="Theme presets"
-              className="min-h-24 max-h-[min(40dvh,15rem)] space-y-1.5 overflow-y-auto overscroll-contain pr-0.5"
+              className="min-h-24 max-h-[min(36dvh,14rem)] space-y-1.5 overflow-y-auto overscroll-contain pr-0.5"
             >
               {THEME_PRESETS.map((p, index) => {
                 const isSelected = preset === p.id;
@@ -265,12 +391,12 @@ export function ThemeSelector() {
             </div>
           </div>
 
-          {/* Compact Background & Effects Section */}
+          {/* Compact Background, Custom Image & Effects Section */}
           <div
             data-slot="theme-effects-section"
-            className="shrink-0 border-t bg-muted/20 px-3 py-2.5"
+            className="shrink-0 space-y-2.5 border-t bg-muted/20 px-3 py-2.5"
           >
-            <p className="mb-1.5 text-[11px] font-medium text-muted-foreground">
+            <p className="text-[11px] font-medium text-muted-foreground">
               Appearance &amp; Effects
             </p>
             <div className="flex min-h-10 items-center justify-between gap-3">
@@ -278,7 +404,7 @@ export function ThemeSelector() {
                 <Label
                   htmlFor="artwork-toggle"
                   className={`block text-xs font-medium ${
-                    currentPreset.hasArtwork
+                    supportsArtwork
                       ? "cursor-pointer text-foreground"
                       : "cursor-not-allowed text-muted-foreground"
                   }`}
@@ -286,22 +412,135 @@ export function ThemeSelector() {
                   Background Artwork
                 </Label>
                 <p className="truncate text-[11px] text-muted-foreground">
-                  {!currentPreset.hasArtwork
+                  {!supportsArtwork
                     ? "Not used by Clean Slate"
-                    : isArtworkEnabled
-                      ? "Theme scene visible"
-                      : "Scene hidden for focus"}
+                    : hasCustomBackground && !currentPreset.hasArtwork
+                      ? "Show or hide your custom background."
+                      : isArtworkEnabled
+                        ? "Theme scene visible"
+                        : "Scene hidden for focus"}
                 </p>
               </div>
               <Switch
                 id="artwork-toggle"
-                checked={currentPreset.hasArtwork && isArtworkEnabled}
-                disabled={!currentPreset.hasArtwork}
+                checked={supportsArtwork && isArtworkEnabled}
+                disabled={!supportsArtwork}
                 onCheckedChange={setIsArtworkEnabled}
               />
             </div>
 
-            <div className="mt-2 flex items-center justify-between border-t border-border/60 pt-2 text-[11px] text-muted-foreground">
+            <div className="space-y-2 border-t border-border/60 pt-2">
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-xs font-medium text-foreground">Custom background</p>
+                  <p className="text-[10px] text-muted-foreground">Stays on this device.</p>
+                </div>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept={CUSTOM_BACKGROUND_ACCEPT}
+                  disabled={processing || saving}
+                  aria-label="Choose custom background image"
+                  className="sr-only"
+                  onChange={(event) => void handleFileChange(event)}
+                />
+                {!draft && !hasCustomBackground && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={processing || saving}
+                    onClick={() => fileInputRef.current?.click()}
+                    className="h-8 shrink-0 px-2.5 text-xs"
+                  >
+                    <Upload aria-hidden="true" className="size-3.5" /> Choose image
+                  </Button>
+                )}
+              </div>
+
+              {processing && (
+                <p role="status" className="text-xs text-muted-foreground">
+                  Processing image…
+                </p>
+              )}
+
+              {draft ? (
+                <div className="space-y-2 rounded-lg border border-border/70 bg-muted/30 p-2">
+                  <img
+                    src={draft.previewUrl}
+                    alt="Custom background preview"
+                    className="h-14 w-full rounded border border-border object-cover"
+                  />
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="min-w-0 truncate text-[11px] text-muted-foreground">
+                      {draft.name}
+                    </span>
+                    <div className="flex shrink-0 gap-1.5">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        disabled={saving}
+                        onClick={clearDraft}
+                        className="h-8 px-2 text-xs"
+                      >
+                        Cancel
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        disabled={saving}
+                        onClick={() => void applyDraft()}
+                        className="h-8 px-2.5 text-xs"
+                      >
+                        {saving ? "Saving…" : "Apply"}
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                hasCustomBackground &&
+                customBackgroundUrl && (
+                  <div className="space-y-2 rounded-lg border border-border/70 bg-muted/30 p-2">
+                    <img
+                      src={customBackgroundUrl}
+                      alt="Current custom background"
+                      className="h-14 w-full rounded border border-border object-cover"
+                    />
+                    <div className="flex justify-end gap-1.5">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={processing || saving}
+                        onClick={() => fileInputRef.current?.click()}
+                        className="h-8 px-2.5 text-xs"
+                      >
+                        Replace
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        disabled={processing || saving}
+                        onClick={() => void handleRemove()}
+                        className="h-8 px-2.5 text-xs text-destructive hover:text-destructive"
+                      >
+                        Remove
+                      </Button>
+                    </div>
+                  </div>
+                )
+              )}
+
+              {bgError && (
+                <p role="alert" className="text-xs text-destructive">
+                  {bgError}
+                </p>
+              )}
+            </div>
+
+            <div className="flex items-center justify-between border-t border-border/60 pt-2 text-[11px] text-muted-foreground">
               <span>
                 Press{" "}
                 <kbd className="rounded border bg-muted/60 px-1 py-0.5 font-mono text-[10px]">
