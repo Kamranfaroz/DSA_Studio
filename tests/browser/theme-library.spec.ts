@@ -45,7 +45,7 @@ test("opens compactly inside the viewport, avoids inactive full-size artwork, an
   await dialog.getByRole("switch", { name: "Background Artwork" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme-artwork", "false");
 
-  await dialog.getByRole("button", { name: "Night", exact: true }).click();
+  await dialog.getByRole("button", { name: "Dark", exact: true }).click();
   await expect(page.locator("html")).toHaveClass(/\bdark\b/);
 
   await page.keyboard.press("Escape");

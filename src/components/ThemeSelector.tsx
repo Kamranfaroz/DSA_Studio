@@ -245,7 +245,8 @@ export function ThemeSelector() {
           align="end"
           sideOffset={6}
           collisionPadding={8}
-          className="flex w-[calc(100vw-1rem)] max-w-[21rem] max-h-[min(var(--radix-popover-content-available-height,32rem),32rem)] flex-col overflow-y-auto overscroll-contain p-0 shadow-xl backdrop-blur-md"
+          aria-labelledby="theme-library-title"
+          className="theme-library flex w-[calc(100vw-1rem)] max-w-[21rem] max-h-[min(var(--radix-popover-content-available-height,32rem),32rem)] flex-col overflow-y-auto overscroll-contain p-0 shadow-xl backdrop-blur-md"
         >
           {/* Header & Active State Summary */}
           <div className="shrink-0 border-b px-3 py-2.5">
@@ -253,7 +254,9 @@ export function ThemeSelector() {
               <div className="min-w-0">
                 <div className="flex min-w-0 items-center gap-1.5">
                   <Sparkles className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-                  <h3 className="truncate text-sm font-semibold">Theme Library</h3>
+                  <h3 id="theme-library-title" className="truncate text-sm font-semibold">
+                    Theme Library
+                  </h3>
                 </div>
                 <p
                   data-slot="active-theme-summary"
@@ -277,32 +280,23 @@ export function ThemeSelector() {
                 aria-label="Color mode"
                 className="inline-flex shrink-0 items-center rounded-md border bg-muted/50 p-0.5"
               >
-                <button
-                  type="button"
-                  aria-pressed={!isDark}
-                  onClick={() => setMode("light")}
-                  className={`inline-flex min-h-9 items-center gap-1 rounded px-2 text-[11px] font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                    !isDark
-                      ? "bg-background text-foreground shadow-xs"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  <Sun className="h-3 w-3" aria-hidden="true" />
-                  <span>Day</span>
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={isDark}
-                  onClick={() => setMode("dark")}
-                  className={`inline-flex min-h-9 items-center gap-1 rounded px-2 text-[11px] font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                    isDark
-                      ? "bg-background text-foreground shadow-xs"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  <Moon className="h-3 w-3" aria-hidden="true" />
-                  <span>Night</span>
-                </button>
+                {(
+                  [
+                    ["light", "Light", Sun],
+                    ["dark", "Dark", Moon],
+                  ] as const
+                ).map(([value, label, Icon]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={mode === value}
+                    onClick={() => setMode(value)}
+                    className="inline-flex min-h-9 items-center gap-1 rounded px-2 text-[11px] font-medium text-muted-foreground transition-colors hover:text-foreground aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-xs cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <Icon className="h-3 w-3" aria-hidden="true" />
+                    <span>{label}</span>
+                  </button>
+                ))}
               </div>
             </div>
           </div>
@@ -361,8 +355,15 @@ export function ThemeSelector() {
                           className="h-full w-full object-cover"
                         />
                       ) : (
-                        <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-slate-200 to-slate-300 p-1.5 dark:from-slate-800 dark:to-slate-950">
-                          <div className="h-4 w-full rounded-sm border border-black/10 bg-white/75 dark:border-white/15 dark:bg-white/10" />
+                        <div className="clean-slate-preview grid h-full w-full place-items-center">
+                          <div
+                            className="clean-slate-preview-window scale-[0.72]"
+                            aria-hidden="true"
+                          >
+                            <span />
+                            <span />
+                            <span />
+                          </div>
                         </div>
                       )}
                       <span

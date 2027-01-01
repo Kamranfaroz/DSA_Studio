@@ -51,16 +51,16 @@ describe("ThemeSelector", () => {
 
     const modeGroup = within(dialog).getByRole("group", { name: "Color mode" });
     expect(
-      within(modeGroup).getByRole("button", { name: "Day" }).getAttribute("aria-pressed"),
+      within(modeGroup).getByRole("button", { name: "Light" }).getAttribute("aria-pressed"),
     ).toBe("true");
     expect(
-      within(modeGroup).getByRole("button", { name: "Night" }).getAttribute("aria-pressed"),
+      within(modeGroup).getByRole("button", { name: "Dark" }).getAttribute("aria-pressed"),
     ).toBe("false");
 
-    // Switch to Night mode from inside the picker
-    fireEvent.click(within(modeGroup).getByRole("button", { name: "Night" }));
+    // Switch to Dark mode from inside the picker
+    fireEvent.click(within(modeGroup).getByRole("button", { name: "Dark" }));
     expect(
-      within(modeGroup).getByRole("button", { name: "Night" }).getAttribute("aria-pressed"),
+      within(modeGroup).getByRole("button", { name: "Dark" }).getAttribute("aria-pressed"),
     ).toBe("true");
     expect(document.documentElement.classList.contains("dark")).toBe(true);
 
@@ -93,7 +93,7 @@ describe("ThemeSelector", () => {
 
     checkThumbs(THEME_PRESETS.filter((p) => p.thumb).map((p) => p.thumb!.light));
 
-    fireEvent.click(within(dialog).getByRole("button", { name: "Night" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Dark" }));
     checkThumbs(THEME_PRESETS.filter((p) => p.thumb).map((p) => p.thumb!.dark));
   });
 
