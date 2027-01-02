@@ -22,6 +22,7 @@ export function ThemeSelector() {
     mode,
     preset,
     isArtworkEnabled,
+    isAmbientGlowEnabled,
     isPreferenceRestored,
     customBackgroundUrl,
     hasCustomBackground,
@@ -30,6 +31,7 @@ export function ThemeSelector() {
     setPreset,
     cyclePreset,
     setIsArtworkEnabled,
+    setIsAmbientGlowEnabled,
     setCustomBackground,
     removeCustomBackground,
   } = useTheme();
@@ -427,6 +429,25 @@ export function ThemeSelector() {
                 checked={supportsArtwork && isArtworkEnabled}
                 disabled={!supportsArtwork}
                 onCheckedChange={setIsArtworkEnabled}
+              />
+            </div>
+
+            <div className="flex min-h-10 items-center justify-between gap-3">
+              <div className="min-w-0 space-y-0.5">
+                <Label
+                  htmlFor="ambient-glow-toggle"
+                  className="block cursor-pointer text-xs font-medium text-foreground"
+                >
+                  Ambient Glow
+                </Label>
+                <p className="truncate text-[11px] text-muted-foreground">
+                  Subtle theme-tinted light along the edges. Static with reduced motion.
+                </p>
+              </div>
+              <Switch
+                id="ambient-glow-toggle"
+                checked={isAmbientGlowEnabled}
+                onCheckedChange={setIsAmbientGlowEnabled}
               />
             </div>
 
